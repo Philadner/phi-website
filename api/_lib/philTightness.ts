@@ -1,3 +1,10 @@
+import {
+  fetchTightnessResponse,
+  isRecentTightnessTimestamp,
+  readTightnessJson,
+  TightnessUpstreamError,
+} from "./tightnessShared.js"
+
 type SteamPlayer = {
   steamid: string
   personaname?: string
@@ -91,6 +98,8 @@ const CELESTE_APP_ID = "504230"
 const SPICY_APP_IDS = new Set([HASTE_APP_ID, APEX_APP_ID, TYRONE_APP_ID])
 const HISTORY_HOURS = 24
 const ACTIVE_VIEWER_WINDOW_MS = 5 * 60 * 1000
+// The page refreshes every minute. Allow one missed refresh before cron takes over.
+const FRESH_SAMPLE_WINDOW_MS = 2 * 60 * 1000
 const localSamples: PhilSampleRow[] = []
 const localMeta = new Map<string, PhilMetaRow>()
 
@@ -209,13 +218,8 @@ function rowFromSteam(
   }
 }
 
-async function fetchJson<T>(url: string) {
-  const response = await fetch(url)
-  const text = await response.text()
-  if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}: ${text.slice(0, 180)}`)
-  }
-  return JSON.parse(text) as T
+async function fetchSteamJson<T>(label: string, url: string) {
+  return readTightnessJson<T>(label, await fetchTightnessResponse(label, url))
 }
 
 async function resolveSteamId() {
@@ -226,12 +230,13 @@ async function resolveSteamId() {
   const vanity = configuredSteamVanity()
   if (!key || !vanity) return null
 
-  const payload = await fetchJson<{ response?: { success?: number; steamid?: string; message?: string } }>(
+  const payload = await fetchSteamJson<{ response?: { success?: number; steamid?: string } }>(
+    "Steam vanity lookup",
     `https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/?key=${encodeURIComponent(key)}&vanityurl=${encodeURIComponent(vanity)}`
   )
 
   if (payload.response?.success === 1 && payload.response.steamid) return payload.response.steamid
-  throw new Error(payload.response?.message || "Steam vanity URL could not be resolved")
+  throw new TightnessUpstreamError("Steam vanity URL could not be resolved")
 }
 
 export async function fetchPhilSteamStatus(): Promise<PhilSteamStatus> {
@@ -246,11 +251,12 @@ export async function fetchPhilSteamStatus(): Promise<PhilSteamStatus> {
     }
   }
 
-  const payload = await fetchJson<{ response?: { players?: SteamPlayer[] } }>(
+  const payload = await fetchSteamJson<{ response?: { players?: SteamPlayer[] } }>(
+    "Steam player lookup",
     `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${encodeURIComponent(key)}&steamids=${encodeURIComponent(steamId)}`
   )
   const player = payload.response?.players?.[0]
-  if (!player) throw new Error("Steam returned no player for Phil")
+  if (!player) throw new TightnessUpstreamError("Steam returned no player for Phil")
 
   return {
     configured: true,
@@ -259,11 +265,12 @@ export async function fetchPhilSteamStatus(): Promise<PhilSteamStatus> {
   }
 }
 
-async function supabaseRequest<T>(path: string, init?: RequestInit) {
+async function supabaseResponse(path: string, init?: RequestInit) {
   const config = supabaseConfig()
   if (!config) throw new Error("Supabase is not configured")
 
-  const response = await fetch(`${config.url}/rest/v1/${path}`, {
+  const table = path.split("?")[0]
+  return fetchTightnessResponse(`Supabase ${init?.method ?? "GET"} ${table}`, `${config.url}/rest/v1/${path}`, {
     ...init,
     headers: {
       apikey: config.serviceRoleKey,
@@ -272,14 +279,10 @@ async function supabaseRequest<T>(path: string, init?: RequestInit) {
       ...(init?.headers || {}),
     },
   })
+}
 
-  if (!response.ok) {
-    const detail = await response.text()
-    throw new Error(`Supabase request failed: ${response.status} ${detail.slice(0, 220)}`)
-  }
-
-  if (response.status === 204) return null as T
-  return (await response.json()) as T
+async function supabaseRequest<T>(path: string, init?: RequestInit) {
+  return readTightnessJson<T>("Supabase", await supabaseResponse(path, init))
 }
 
 async function insertSample(row: PhilSampleRow) {
@@ -288,7 +291,8 @@ async function insertSample(row: PhilSampleRow) {
     return
   }
 
-  await supabaseRequest<PhilSampleRow[]>("phil_tightness_samples", {
+  // PostgREST can return HTTP 201 with no body for return=minimal.
+  await supabaseResponse("phil_tightness_samples", {
     method: "POST",
     headers: {
       Prefer: "return=minimal",
@@ -492,47 +496,44 @@ export async function markPhilPageSeen() {
   return { ok: true, lastPageSeenAt: now }
 }
 
-export async function hasRecentPhilPageView() {
-  const row = await readMeta("last_page_seen_at")
-  if (!row) return { recent: false, lastPageSeenAt: null }
-
-  const seenAt = new Date(row.value)
-  if (!Number.isFinite(seenAt.getTime())) return { recent: false, lastPageSeenAt: row.value }
-
-  return {
-    recent: Date.now() - seenAt.getTime() <= ACTIVE_VIEWER_WINDOW_MS,
-    lastPageSeenAt: row.value,
-  }
-}
-
 export async function recordPhilTightnessSample() {
-  const viewer = await hasRecentPhilPageView()
-  if (viewer.recent) {
+  if (!supabaseConfig() || !steamKey()) {
     return {
-      ok: true,
+      ok: false as const,
+      configured: false as const,
+      setup: "Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and STEAM_API_KEY for cron sampling.",
+    }
+  }
+
+  const [viewer, latest] = await Promise.all([readMeta("last_page_seen_at"), readLatestSample()])
+  if (
+    viewer && isRecentTightnessTimestamp(viewer.value, ACTIVE_VIEWER_WINDOW_MS)
+    && latest && isRecentTightnessTimestamp(latest.recorded_at, FRESH_SAMPLE_WINDOW_MS)
+  ) {
+    return {
+      ok: true as const,
       configured: true,
       skipped: true,
-      reason: "Phil tracker was loaded in the last 5 minutes; frontend checks are active",
-      lastPageSeenAt: viewer.lastPageSeenAt,
+      reason: "Frontend checks are active and a recent sample is stored",
+      lastPageSeenAt: viewer.value,
     }
   }
 
   const steam = await fetchPhilSteamStatus()
   if (!steam.configured || !("player" in steam)) {
     return {
-      ok: false,
-      configured: false,
+      ok: false as const,
+      configured: false as const,
       setup: steam.setup,
     }
   }
 
   const { player, state } = steam
-  const latest = await readLatestSample()
   const row = rowFromSteam(player, state, latest)
 
   await insertSample(row)
   return {
-    ok: true,
+    ok: true as const,
     configured: true,
     sample: sampleFromRow(row),
   }
