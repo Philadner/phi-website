@@ -13,7 +13,6 @@ import {
   faArrowLeft,
   faBackwardStep,
   faBarsStaggered,
-  faCompactDisc,
   faForwardStep,
   faMagnifyingGlass,
   faPause,
@@ -688,13 +687,9 @@ export default function MusicPlayer({
             </section>
           ) : (
             <section className="music-results-view">
-              <div className="music-results-header">
-                <p className="music-results-subtitle music-results-count">
-                  {searchQuery.trim()
-                    ? `${numFound.toLocaleString()} results`
-                    : "Search for songs, albums, or artists."}
-                </p>
-              </div>
+              {searchQuery.trim() && <div className="music-results-header">
+                <p className="music-results-subtitle music-results-count">{numFound.toLocaleString()} results</p>
+              </div>}
 
               {showInitialSearchLoading ? (
                 <div className="music-state-card music-state-card--loading">
@@ -721,9 +716,12 @@ export default function MusicPlayer({
                   {searchError}
                 </div>
               ) : !searchQuery.trim() ? (
-                <div className="music-empty-state">
-                  <FontAwesomeIcon icon={faCompactDisc} />
-                  <p>Your search results will show up here.</p>
+                <div className="music-intro">
+                  <h1>What’s<br />on <em>repeat?</em></h1>
+                  <button type="button" onClick={() => {
+                    if (window.matchMedia('(max-width: 900px)').matches) setMobileSearchOpen(true)
+                    else document.querySelector<HTMLInputElement>('.music-header-search input')?.focus()
+                  }}><FontAwesomeIcon icon={faMagnifyingGlass} /> Search songs, albums or artists</button>
                 </div>
               ) : searchResults.length ? (
                 <div className="music-results-grid">

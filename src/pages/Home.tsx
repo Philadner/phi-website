@@ -10,6 +10,10 @@ import type { ModerationCategory } from '../lib/phraseModeration'
 import { CATEGORIES, HOME_RESET_EVENT, NAVIGATION, PROJECTS, SOCIALS, SETTINGS_SUBTABS, homeSwipeTarget, tick } from '../lib/homeNavigation'
 import type { Category, HomeWheelSurface, WheelItem } from '../lib/homeNavigation'
 import { getSavedTheme, paintTheme, themes, themeVisible, THEME_STORAGE_KEY } from '../lib/themes'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faArrowLeft, faArrowRight, faArrowUp, faArrowDown, faPause, faPlay, faCube } from '@fortawesome/free-solid-svg-icons'
+import Backdrop from '../components/Backdrop'
+import { sculptures } from '../lib/sculpture'
 import '../stylesheets/home.css'
 
 const RADIUS = 10
@@ -31,6 +35,9 @@ export default function Home() {
   const mobile = useMediaQuery('(max-width: 900px)')
   const compact = useMediaQuery('(max-width: 700px)')
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const [art, setArt] = useState(0)
+  const [paused, setPaused] = useState(reduced)
+  useEffect(() => setPaused(reduced), [reduced])
   const [categoryIndex, setCategoryIndex] = useState(2)
   const [keyboardFocus, setKeyboardFocus] = useState(false)
   const category = CATEGORIES[categoryIndex]
@@ -90,7 +97,7 @@ export default function Home() {
     resetKey: `${category}:${generation}:${category === 'Settings' ? settingsTabIndex : ''}:${category === 'phi' ? phrases.join('\0') : items.map(item => item.id).join(',')}`,
     min: category === 'phi' ? -Infinity : 0,
     max: category === 'phi' ? Infinity : Math.max(0, items.length - 1),
-    initial, auto: category === 'phi' && phrases.length > 1, reduced,
+    initial, auto: !paused && category === 'phi' && phrases.length > 1, reduced,
   })
   const { settle } = motion
   const selectedIndex = Math.round(motion.position)
@@ -129,10 +136,14 @@ export default function Home() {
       }
     }
     measure()
+    document.fonts.addEventListener('loadingdone', measure)
     const observer = new ResizeObserver(measure)
     if (wheelRef.current) observer.observe(wheelRef.current)
     if (probeRef.current) observer.observe(probeRef.current)
-    return () => observer.disconnect()
+    return () => {
+      document.fonts.removeEventListener('loadingdone', measure)
+      observer.disconnect()
+    }
   }, [category, items, sourcePhrases])
 
   const draw = useCallback(() => {
@@ -150,10 +161,19 @@ export default function Home() {
     deck.current = []
     lastPhrase.current = ''
     const next = new Map<number, string>()
-    for (let index = -RADIUS - 4; index <= RADIUS + 4; index++) next.set(index, draw())
+    // Centre the first shuffled deck, keeping its neighbours distinct.
+    const start = -Math.min(RADIUS + 4, Math.floor(phrases.length / 2))
+    for (let index = start; index <= RADIUS + 4; index++) next.set(index, draw())
+    const welcome = [...next].find(([index, phrase]) => index < start + phrases.length && phrase === 'welcome')
+    if (welcome && phrases.length > 5) {
+      next.set(welcome[0], next.get(0)!)
+      next.set(0, welcome[1])
+    }
+    lastPhrase.current = next.get(start)!
+    for (let index = start - 1; index >= -RADIUS - 4; index--) next.set(index, draw())
     tape.current = next
     setPhraseTape(next)
-  }, [draw])
+  }, [draw, phrases.length])
   useEffect(() => {
     if (category !== 'phi') return
     const next = new Map(tape.current)
@@ -175,12 +195,14 @@ export default function Home() {
     for (let index = first; index <= last; index++) {
       const distance = Math.abs(index - motion.position)
       const focus = Math.pow(Math.max(0, 1 - distance), 2.45)
-      const scale = .5 + .5 * focus
+      const scale = category === 'phi'
+        ? .47 + .53 * focus + .12 * Math.max(0, 1 - Math.abs(distance - 1))
+        : .5 + .5 * focus
       const item = category === 'phi' ? { id: `phrase-${index}`, label: phraseTape.get(index) ?? '' } : items[index]
       const height = (category === 'phi' ? metrics.font * .92 : metrics.heights[index] ?? metrics.font * .92) * scale
       if (index > first) centre += (previousHeight + height) / 2 + Math.max(12, metrics.font * .12)
       previousHeight = height
-      result.push({ item, index, scale, distance, y: centre, opacity: category === 'phi' ? Math.max(.08, .24 - distance * .018) + .76 * focus : Math.max(.28, .78 - distance * .09) + .22 * focus })
+      result.push({ item, index, scale, distance, y: centre, opacity: category === 'phi' ? Math.max(.05, .61 - distance * .135) + .39 * focus : Math.max(.28, .78 - distance * .09) + .22 * focus })
     }
     const floor = Math.floor(motion.position)
     const lower = result.find(row => row.index === floor)?.y ?? 0
@@ -199,7 +221,9 @@ export default function Home() {
     if (wheelRef.current?.contains(document.activeElement)) wheelRef.current.focus({ preventScroll: true })
     settle()
     if (!reduced && index !== categoryIndex) {
-      const layer = { id: ++sequence.current, category, rows: rowsRef.current }
+      // The clipped rows outside the wheel don't need an exit animation.
+      const height = wheelRef.current?.clientHeight ?? innerHeight
+      const layer = { id: ++sequence.current, category, rows: rowsRef.current.filter(row => Math.abs(row.y) <= height * .7) }
       // Keep only the newest outgoing waves; older waves are already transparent.
       layersRef.current = [...layersRef.current.slice(-2), layer]
       setOutgoing(layersRef.current)
@@ -207,7 +231,7 @@ export default function Home() {
         layersRef.current = layersRef.current.filter(old => old.id !== layer.id)
         setOutgoing(layersRef.current)
         timers.current.delete(timer)
-      }, 440)
+      }, 340)
       timers.current.add(timer)
     } else { layersRef.current = []; setOutgoing([]) }
     setMessage('')
@@ -313,6 +337,7 @@ export default function Home() {
       event.preventDefault(); wheelRef.current?.focus({ preventScroll: true }); motion.step(event.key === 'ArrowDown' ? 1 : -1)
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
+      if (category === 'phi') setPaused(value => !value)
       suppressClick.current = 0
       const item = items[Math.round(motion.positionRef.current)]
       if (item) activate(item)
@@ -448,6 +473,7 @@ export default function Home() {
   }
 
   return <main className="home-stage home-navigation" data-category={category} data-input={keyboardFocus ? 'keyboard' : 'pointer'}>
+    <Backdrop index={art} paused={paused} />
     <p id="home-wheel-help" className="home-phrase-announcement">{compact ? 'Swipe left or right to choose a category.' : 'Scroll or swipe the right wheel vertically to choose a category.'} Scroll up or down to choose an item. Tap anywhere in the item wheel or press Enter to activate the centred item. Arrow keys move along both axes.</p>
     <div ref={wheelRef} id={category === 'Settings' ? 'home-settings-panel' : undefined} className={`home-phrase-wheel-zone ${category === 'phi' ? 'is-phrases' : 'is-navigation'}`} tabIndex={0} role={category === 'Settings' ? 'tabpanel' : 'region'} aria-labelledby={category === 'Settings' ? `home-${SETTINGS_SUBTABS[settingsTabIndex].id}-tab` : undefined} aria-label={`${category} word wheel`} aria-describedby="home-wheel-help"
       onClick={activateCentred} onPointerDown={event => pointerDown(event, 'items')} onPointerMove={event => pointerMove(event)} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)}>
@@ -455,7 +481,7 @@ export default function Home() {
       <div className={`home-phrase-wall ${category === 'phi' ? 'home-phrase-wall--phrases' : ''} ${generation && !reduced ? 'home-ripple-in' : ''}`} key={generation}>
         {renderRows(rows, category)}
       </div>
-      {category === 'Settings' && <p className="home-wheel-feedback" aria-hidden="true">{message || (themePicker ? 'Scroll to preview · Tap anywhere to apply' : 'Scroll to focus · Tap anywhere to change · Outlined and crossed out means off')}</p>}
+      {category === 'Settings' && <p className="home-wheel-feedback" aria-hidden="true">{message || (themePicker ? 'Scroll to preview · Tap anywhere to apply' : 'Scroll to focus · Tap to toggle · Crossed out means off')}</p>}
       <span ref={probeRef} className="home-size-probe" aria-hidden="true">phi</span>
       <div ref={measurementRef} className="home-word-measure" aria-hidden="true" inert>
         {(category === 'phi' ? sourcePhrases.map((label, index) => ({ id: String(index), label })) : items).map(item => <span key={item.id} className={`home-word ${category === 'phi' ? 'home-word--phrase' : ''} ${'small' in item && item.small ? 'home-word--setting-child' : ''}`}>{renderInk(item)}</span>)}
@@ -468,9 +494,26 @@ export default function Home() {
     <div ref={categoriesRef} className={`home-category-wheel ${categoryDrag ? 'is-dragging' : ''}`} role="group" aria-label="Homepage categories" aria-describedby="home-wheel-help"
       onPointerDown={event => pointerDown(event, 'main')} onPointerMove={event => pointerMove(event)} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)}>
       {CATEGORIES.map((name, index) => <button key={name} type="button" className="home-category" aria-pressed={index === categoryIndex} aria-label={`${name} category`} tabIndex={index === categoryIndex ? 0 : -1}
-        style={{ '--category-position': index - categoryIndex, '--category-drag': `${categoryDrag}px`, '--category-opacity': Math.max(.24, .68 - Math.abs(index - categoryIndex) * .13) } as CSSProperties}
-        onClick={() => { if (performance.now() >= suppressClick.current) changeCategory(index) }}>{name}</button>)}
+        style={{ '--category-position': index - categoryIndex, '--category-drag': `${categoryDrag}px`, '--category-opacity': Math.max(.45, .94 - Math.abs(index - categoryIndex) * .14) } as CSSProperties}
+        onClick={() => { if (performance.now() >= suppressClick.current) changeCategory(index) }}>
+        <span className="category-name">{name}</span>
+        <span className="category-number" aria-hidden="true">0{index + 1}</span>
+      </button>)}
     </div>
+    <footer className="wheel-footer">
+      <div className="wheel-hints">
+        <span><kbd><FontAwesomeIcon icon={faArrowUp} /></kbd><kbd><FontAwesomeIcon icon={faArrowDown} /></kbd> Scroll</span>
+        <span><kbd><FontAwesomeIcon icon={faArrowLeft} /></kbd><kbd><FontAwesomeIcon icon={faArrowRight} /></kbd> Switch</span>
+        {category !== 'phi' && <span><kbd>Enter</kbd> Select</span>}
+      </div>
+      <span className="touch-hint">{category === 'phi' ? 'Swipe to explore' : 'Tap to select'}</span>
+      <div className="scene-controls" role="group" aria-label="Background controls">
+        <button type="button" title="Previous background" aria-label="Previous background" onClick={() => setArt((art + sculptures.length - 1) % sculptures.length)}><FontAwesomeIcon icon={faArrowLeft} /></button>
+        <span aria-live="polite"><FontAwesomeIcon icon={faCube} /> {sculptures[art]}</span>
+        <button type="button" title="Next background" aria-label="Next background" onClick={() => setArt((art + 1) % sculptures.length)}><FontAwesomeIcon icon={faArrowRight} /></button>
+        <button type="button" className="pause" aria-label={paused ? 'Play motion' : 'Pause motion'} title={paused ? 'Play motion' : 'Pause motion'} onClick={() => setPaused(!paused)}><FontAwesomeIcon icon={paused ? faPlay : faPause} /></button>
+      </div>
+    </footer>
     <span className="home-phrase-announcement" role="status" aria-live={category === 'phi' ? 'off' : 'polite'}>{message || `${category}: ${selected?.label ?? ''}${themePicker ? '. Previewing; activate to save.' : ''}`}</span>
   </main>
 }

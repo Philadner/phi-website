@@ -1,4 +1,4 @@
- import { useEffect, useMemo, useState } from "react";
+ import { useCallback, useEffect, useMemo, useState } from "react";
 
 type NewsArticle = {
   id?: string;
@@ -43,7 +43,7 @@ function News() {
     );
   }, []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -68,11 +68,11 @@ function News() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [apiUrl]);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,32 +114,10 @@ function News() {
   };
 
   return (
-    <main id="main-site">
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <h1 className="CenterTitle" style={{ margin: 0 }}>
-          News
-        </h1>
-        <button
-          type="button"
-          onClick={() => setShowAdd((v) => !v)}
-          style={{
-            padding: "10px 14px",
-            borderRadius: 12,
-            border: "1px solid var(--news-border, gold)",
-            background: showAdd ? "var(--news-action-background, gold)" : "transparent",
-            color: showAdd ? "var(--news-action-text, black)" : "var(--news-text, gold)",
-            cursor: "pointer",
-            fontWeight: 800,
-            whiteSpace: "nowrap",
-          }}
+    <main id="main-site" className="labs-page news">
+      <div className="news-heading">
+        <h1 className="CenterTitle">News</h1>
+        <button type="button" onClick={() => setShowAdd(v => !v)}
           aria-expanded={showAdd}
         >
           {showAdd ? "Close" : "Add article"}
@@ -153,7 +131,8 @@ function News() {
           onSubmit={onSubmit}
           style={{
             maxWidth: 900,
-            margin: "0 auto",
+            width: "100%",
+            margin: 0,
             padding: 16,
             border: "1px solid var(--news-border, gold)",
             borderRadius: 16,
@@ -171,7 +150,7 @@ function News() {
                 border: "1px solid var(--news-border, rgba(255,215,0,0.6))",
                 background: "var(--news-input-background, rgba(0,0,0,0.5))",
                 color: "var(--news-text, gold)",
-                outline: "none",
+                outlineColor: "var(--pop)",
               }}
             />
             <input
@@ -185,7 +164,7 @@ function News() {
                 border: "1px solid var(--news-border, rgba(255,215,0,0.6))",
                 background: "var(--news-input-background, rgba(0,0,0,0.5))",
                 color: "var(--news-text, gold)",
-                outline: "none",
+                outlineColor: "var(--pop)",
               }}
             />
           </div>
@@ -204,7 +183,7 @@ function News() {
               border: "1px solid var(--news-border, rgba(255,215,0,0.6))",
               background: "var(--news-input-background, rgba(0,0,0,0.5))",
               color: "var(--news-text, gold)",
-              outline: "none",
+              outlineColor: "var(--pop)",
               resize: "vertical",
               boxSizing: "border-box",
             }}
@@ -246,6 +225,7 @@ function News() {
         </p>
       ) : null}
 
+      {!loading && !error && !articles.length && <p>No news yet. You can write the first article.</p>}
       {!loading &&
         articles
           .slice()

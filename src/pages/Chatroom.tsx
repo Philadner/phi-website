@@ -409,6 +409,9 @@ export default function Chatroom() {
         nearBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100
         if (nearBottom.current) setNewMessages(false)
       }}>
+        {!booting && !messages.length && !session && <div className="chat-intro">
+          <h1>Say <em>hello.</em></h1>
+        </div>}
         <div ref={feedContents}>
         {hasMore && <button type="button" className="chat-older" disabled={loadingOlder} onClick={loadOlder}>{loadingOlder ? 'Loading…' : 'Load earlier messages'}</button>}
         {historyError && <p className="chat-error" role="alert">{historyError}</p>}

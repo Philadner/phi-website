@@ -24,7 +24,7 @@ function timeAgo(iso?: string | null) {
 }
 
 // Normalize API response to the old Stats shape
-function adapt(raw: any): Stats {
+function adapt(raw: Partial<Stats> & { vercel?: Partial<Stats>; github?: Partial<Stats> }): Stats {
   const vercel = raw?.vercel ?? {};
   const github = raw?.github ?? {};
   return {
@@ -78,7 +78,7 @@ export default function Stats() {
       : "";
 
   return (
-    <main id="main-site" style={{ display: "grid", gap: "12px" }}>
+    <main id="main-site" className="labs-page stats" style={{ display: "grid", gap: "12px" }}>
       <div className="gameshow-banner">
         <span className="gameshow-text">PHIL IS IN FACT</span>
         <span className="gameshow-divider">(drumroll please)</span>
@@ -107,7 +107,7 @@ export default function Stats() {
   );
 }
 
-function StatCard({ label, value, sub }: { label: string; value: any; sub?: string }) {
+function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
     <div className="statcard">
       <div className="statlabel">{label}</div>

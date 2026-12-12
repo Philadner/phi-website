@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/react";
 import './index.css'
 import App from './App.tsx'
 import './stylesheets/Themes.css'
+import './stylesheets/Labs.css'
 
 async function mount() {
   if (new URLSearchParams(location.search).get('theme-demo') === '1') {

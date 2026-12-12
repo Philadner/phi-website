@@ -5,7 +5,7 @@ import changelog from "../content/changelog.md?raw";
 
 export default function Changelog() {
   return (
-    <main id="main-site">
+    <main id="main-site" className="labs-page logbook">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

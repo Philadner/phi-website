@@ -3,7 +3,7 @@ import { isModerationResult, phraseVisible } from '../lib/phraseModeration'
 import type { PhraseRecord } from '../lib/phraseModeration'
 import { usePhrasePreferences } from './usePhrasePreferences'
 
-const FALLBACK = ['welcome', 'epic website', 'the system knows', 'with much effort', 'we love you', '2763']
+const FALLBACK = ['welcome', 'epic website', 'the system knows', 'with much effort', 'we love you', '2763', 'hello world', 'stay epic', 'plot twist', 'no skips', 'scroll on', 'side quest', 'unreal', 'phi(l)', 'on repeat', 'why not?', 'press play']
 export function usePhrases() {
   const preferences = usePhrasePreferences()
   const [records, setRecords] = useState<PhraseRecord[] | null>(null)

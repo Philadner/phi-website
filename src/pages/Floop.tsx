@@ -1,8 +1,8 @@
 // src/pages/Floop.tsx
 function Floop() {
   return (
-    <main id="main-site">
-      <h1>floop</h1>
+    <main id="main-site" className="labs-page floop">
+      <h1 className="CenterTitle">floop</h1>
       <p>i am lowkenuinely writing this from a controller using steam big picture</p>
     </main>
   );

@@ -1,41 +1,53 @@
-html, body {
-    overflow: hidden;
-}
-
 .append-stage {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  padding-top: calc(96px + env(safe-area-inset-top));
-}
-
-.append-status {
-  flex: 0 0 auto;
-  width: 90%;
-  max-height: 30dvh;
-  margin: 0 auto;
-  padding: 0 0 24px;
-  box-sizing: border-box;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  color: var(--theme-text, #fff);
-  font: 400 1rem/1.5 system-ui, sans-serif;
-}
-
-.append-status:empty { padding: 0; }
-
-.append-input-zone {
+  display: grid;
+  align-items: center;
   position: relative;
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: clip;
+  isolation: isolate;
+  flex: 1;
+  padding: 8dvh var(--gutter);
+  background: var(--background);
+  color: var(--ink);
 }
-
-@media (min-width: 701px) {
-  .append-stage .phi-floating {
-    --append-anchor-x: 0%;
-    left: calc(clamp(24px, 5vw, 76px) + 48px);
-    text-align: left;
-    transform-origin: left center;
-  }
+.append-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .64;
+  background: url('/art/Ripple.webp') no-repeat right -10vw center / min(74vw, 100dvh);
+  mask-image: linear-gradient(105deg, transparent 18%, #0002 48%, black);
 }
+.append-stage form { min-width: 0; }
+.append-stage label { font: 700 clamp(20px, 2vw, 36px) var(--display); letter-spacing: -.02em; }
+.append-stage input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  height: clamp(100px, 21dvh, 240px);
+  color: var(--pop);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  font: 800 10vw/1.2 var(--display);
+  letter-spacing: -.045em;
+}
+.append-stage input:focus { outline: none; border-color: var(--pop); }
+.append-stage input::placeholder { color: var(--pop); opacity: 1; }
+.append-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0;
+  font: 14px var(--mono);
+}
+.append-actions button {
+  background: var(--action-background);
+  color: var(--action-text);
+  border: 0;
+  border-radius: 30px;
+  font: 700 17px var(--display);
+  padding: 14px 24px;
+}
+.append-actions button:disabled { opacity: .55; cursor: default; }
+.append-stage p { font: 500 17px/1.5 var(--display); overflow-wrap: anywhere; }

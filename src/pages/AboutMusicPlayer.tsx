@@ -3,7 +3,7 @@ import ImageModal from "../components/ImageModal";
 // src/pages/AboutMusicPlayer.tsx
 function AboutMusicPlayer() {
   return (
-    <main id="main-site">
+    <main id="main-site" className="labs-page music-guide">
       <h1 className="CenterTitle">How the new music search works</h1>
       <h2 className="HeadingBigLeft">The why</h2>
       <h2 className="HeadingLeft">Why was the old one bad?</h2>

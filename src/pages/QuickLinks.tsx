@@ -14,7 +14,7 @@ function QuickLinks({ initialShowGame = false, forcegame = false }: QuickLinksPr
   //const [showPanicSites, setShowPanicSites] = useState(false);
   const [showGameMenu, setShowGameMenu] = useState(true);
 
-  let Papagamenames = [
+  const Papagamenames = [
     "Papa's Freezeria",
     "Papa's Burgeria",
     "Papa's Cupcakeria",
@@ -27,7 +27,7 @@ function QuickLinks({ initialShowGame = false, forcegame = false }: QuickLinksPr
     "Papa's Wingeria",
   ];
 
-  let Papagamenamelocations = [
+  const Papagamenamelocations = [
     "https://cdn.phi.me.uk/papasfreezeria[1].swf",
     "https://cdn.phi.me.uk/PapasBurgeria.swf",
     "https://cdn.phi.me.uk/PapasCupcakeria.swf",
@@ -52,7 +52,7 @@ function QuickLinks({ initialShowGame = false, forcegame = false }: QuickLinksPr
 
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [panicUrl]);
+  }, [panicUrl, forcegame]);
 
   useEffect(() => {
     if (showGame) {
@@ -158,58 +158,30 @@ function QuickLinks({ initialShowGame = false, forcegame = false }: QuickLinksPr
 
 
   return (
-    <main id="main-site" className="quicklinks">
+    <main id="main-site" className="labs-page quicklinks">
       <h1 className="CenterTitle">Quick links</h1>
 
       <h2 className="HeadingLeft">Research & Homework Help</h2>
-      <p className="BodyTextLeft">
-        <a href="https://www.bbc.co.uk/bitesize" target="_blank">BBC Bitesize</a> — topic explainers for KS3–GCSE
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://senecalearning.com/" target="_blank">Seneca Learning</a> — interactive revision courses
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://www.khanacademy.org/" target="_blank">Khan Academy</a> — great for maths/science
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://www.sparknotes.com/" target="_blank">SparkNotes</a> — book summaries + Shakespeare help
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://scholar.google.com/" target="_blank">Google Scholar</a> — find real academic sources
-      </p>
+      <a className="resource" href="https://www.bbc.co.uk/bitesize" target="_blank" rel="noreferrer"><strong>BBC Bitesize</strong><span>topic explainers for KS3–GCSE</span></a>
+      <a className="resource" href="https://senecalearning.com/" target="_blank" rel="noreferrer"><strong>Seneca Learning</strong><span>interactive revision courses</span></a>
+      <a className="resource" href="https://www.khanacademy.org/" target="_blank" rel="noreferrer"><strong>Khan Academy</strong><span>great for maths/science</span></a>
+      <a className="resource" href="https://www.sparknotes.com/" target="_blank" rel="noreferrer"><strong>SparkNotes</strong><span>book summaries + Shakespeare help</span></a>
+      <a className="resource" href="https://scholar.google.com/" target="_blank" rel="noreferrer"><strong>Google Scholar</strong><span>find real academic sources</span></a>
 
       <h2 className="HeadingLeft">Maths</h2>
-      <p className="BodyTextLeft">
-        <a href="https://www.drfrostmaths.com/" target="_blank">DrFrostMaths</a> — powerful for homework + quizzes
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://corbettmaths.com/" target="_blank">Corbettmaths</a> — worksheets and exam prep
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://www.mathsgenie.co.uk/" target="_blank">Maths Genie</a> — topic breakdown + past papers
-      </p>
+      <a className="resource" href="https://www.drfrostmaths.com/" target="_blank" rel="noreferrer"><strong>DrFrostMaths</strong><span>powerful for homework + quizzes</span></a>
+      <a className="resource" href="https://corbettmaths.com/" target="_blank" rel="noreferrer"><strong>Corbettmaths</strong><span>worksheets and exam prep</span></a>
+      <a className="resource" href="https://www.mathsgenie.co.uk/" target="_blank" rel="noreferrer"><strong>Maths Genie</strong><span>topic breakdown + past papers</span></a>
 
       <h2 className="HeadingLeft">English & Languages</h2>
-      <p className="BodyTextLeft">
-        <a href="https://www.sparknotes.com/nofear/shakespeare/" target="_blank">NoFear Shakespeare</a> — line-by-line translations
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://quizlet.com/" target="_blank">Quizlet</a> — flashcards for everything
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://context.reverso.net/translation/" target="_blank">Reverso Context</a> — smarter than Google Translate
-      </p>
+      <a className="resource" href="https://www.sparknotes.com/nofear/shakespeare/" target="_blank" rel="noreferrer"><strong>NoFear Shakespeare</strong><span>line-by-line translations</span></a>
+      <a className="resource" href="https://quizlet.com/" target="_blank" rel="noreferrer"><strong>Quizlet</strong><span>flashcards for everything</span></a>
+      <a className="resource" href="https://context.reverso.net/translation/" target="_blank" rel="noreferrer"><strong>Reverso Context</strong><span>smarter than Google Translate</span></a>
 
       <h2 className="HeadingLeft">Science</h2>
-      <p className="BodyTextLeft">
-        <a href="https://www.physicsandmathstutor.com/" target="_blank">Physics & Maths Tutor</a> — killer for exam prep
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://isaacphysics.org/" target="_blank">Isaac Physics</a> — challenge questions for top grades
-      </p>
-      <p className="BodyTextLeft">
-        <a href="https://www.gcse-science.com/" target="_blank">GCSE Science Revision</a> — old school, still useful
-      </p>
+      <a className="resource" href="https://www.physicsandmathstutor.com/" target="_blank" rel="noreferrer"><strong>Physics & Maths Tutor</strong><span>killer for exam prep</span></a>
+      <a className="resource" href="https://isaacphysics.org/" target="_blank" rel="noreferrer"><strong>Isaac Physics</strong><span>challenge questions for top grades</span></a>
+      <a className="resource" href="https://www.gcse-science.com/" target="_blank" rel="noreferrer"><strong>GCSE Science Revision</strong><span>old school, still useful</span></a>
     </main>
   );
 }

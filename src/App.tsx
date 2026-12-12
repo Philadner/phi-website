@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faMagnifyingGlass, faHouse } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faMagnifyingGlass, faHouse, faPlus, faMusic, faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 
 import Home from './pages/Home';
 import About from './pages/About';
@@ -52,6 +52,7 @@ function AppShell() {
   const location = useLocation();
   const isMusicMode = location.pathname.startsWith("/musicpl");
   const isChatMode = location.pathname === '/chat';
+  const isStandard = !isMusicMode && !isChatMode
   const { presence: chatPresence, peopleOpen, setPeopleOpen } = useChatPresence();
   const isPresentationDemo = location.pathname === "/presentation" || location.pathname === "/remote";
   const wasMusicModeRef = useRef(isMusicMode);
@@ -65,7 +66,7 @@ function AppShell() {
     setMobileSearchOpen,
   } = useMusicPlayer();
   useEffect(() => {
-    const timer = setTimeout(() => setLoaded(true), 1000);
+    const timer = setTimeout(() => setLoaded(true), 250);
     return () => clearTimeout(timer);
   }, []);
 
@@ -174,7 +175,7 @@ useEffect(() => {
     <div className={loaded ? 'loaded page' : 'page'}>
       {!loaded && <ModernLoader />}
 
-      {!isPresentationDemo && <header ref={headerRef} className={`site-header ${isMusicMode ? "site-header--music" : ""} ${isChatMode ? 'site-header--chat' : ''}`}>
+      {!isPresentationDemo && <header ref={headerRef} className={`site-header ${isStandard ? "labs-header" : ""} ${isMusicMode ? "site-header--music" : ""} ${isChatMode ? 'site-header--chat' : ''}`}>
         <div className="site-header__inner">
           {isChatMode ? (
             <div className="chat-brand titlebar-content">
@@ -200,7 +201,12 @@ useEffect(() => {
               </Link>
             </div>
           ) : (
-            <Link to="/" className="logo titlebar-content" onClick={event => { event.preventDefault(); goHome(); }}>phi(l)</Link>
+            <button type="button" className="logo titlebar-content" onClick={goHome} aria-label="Home">
+              <svg viewBox="0 0 40 40" aria-hidden="true" className="labs-sun">
+                {Array.from({ length: 6 }, (_, i) => <path key={i} transform={`rotate(${i * 30} 20 20)`} d="M20 0v40" stroke="currentColor" strokeWidth="4.8" />)}
+              </svg>
+              phi(l)<sup>labs</sup>
+            </button>
           )}
 
           {isMusicMode ? (
@@ -233,13 +239,13 @@ useEffect(() => {
             </>
           ) : isChatMode ? null : (
             <nav className="topnav titlebar-content">
-              <Link to="/musicpl">Music</Link>
-              <Link to="/quickl">Quick links</Link>
-              <Link to="/add">➕</Link>
+              <Link to="/musicpl" aria-label="Music"><FontAwesomeIcon icon={faMusic} /><span>Music</span></Link>
+              <Link to="/quickl" aria-label="Quick links"><FontAwesomeIcon icon={faArrowUpRightFromSquare} /><span>Quick links</span></Link>
+              <Link to="/add" className="phrase-link" aria-label="Add phrase"><FontAwesomeIcon icon={faPlus} /><span>Add phrase</span></Link>
             </nav>
           )}
 
-          <div className="header-actions titlebar-content">
+          {!isStandard && <div className="header-actions titlebar-content">
             {isChatMode && <ChatUploadProgress />}
             {isChatMode && <button type="button" className={`chat-online ${chatPresence.live ? 'chat-online--live' : ''}`} aria-label={chatPresence.live ? `${chatPresence.count} online — show active users` : 'Show active users'} aria-expanded={peopleOpen} aria-controls="chat-active-users" onClick={() => setPeopleOpen(!peopleOpen)}>
               <i aria-hidden="true" />{chatPresence.live ? `${chatPresence.count} online` : 'Connecting…'}
@@ -247,7 +253,7 @@ useEffect(() => {
             <button className="site-home" onClick={goHome} aria-label="Home" type="button" title="Home">
               <FontAwesomeIcon icon={faHouse} />
             </button>
-          </div>
+          </div>}
         </div>
       </header>}
       {!isPresentationDemo && <div className="header-spacer" />}
