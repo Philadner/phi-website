@@ -118,6 +118,23 @@ html[data-theme="phi"] .home-navigation .home-phrase-wall--phrases .home-word:no
 .home-size-probe { position: absolute; visibility: hidden; pointer-events: none; font-size: var(--home-hero-size); }
 .home-theme-swatches { display: flex; gap: 4px; margin-top: 12px; }
 .home-theme-swatches i { width: .22em; height: .22em; border: 1px solid var(--theme-border, #B8860B); }
+.home-game-plan {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  width: fit-content;
+  margin-top: .65em;
+  padding: .28em .8em .28em .55em;
+  border-radius: .6em;
+  background: #252444;
+  color: #fff2c2;
+  font-size: clamp(15px, 1.5vw, 22px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+.home-game-plan svg { width: 1.75em; height: 1.75em; }
 .home-jay-banner { margin-top: 12px; width: fit-content; max-width: 100%; letter-spacing: normal; }
 .home-jay-banner .gameshow-text { font-size: clamp(1rem, 2vw, 2rem); }
 .home-jay-banner .gameshow-divider { font-size: clamp(.85rem, 1.5vw, 1.5rem); }
@@ -185,6 +202,7 @@ html[data-theme] .home-navigation.home-stage .home-category[aria-pressed="true"]
   .home-navigation .home-category { top: 50%; left: calc(50% + var(--category-position) * var(--category-step) + var(--category-drag)); }
   .home-category-wheel { top: auto; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); left: 0; height: 110px; bottom: calc(12px + env(safe-area-inset-bottom)); --category-step: 148px; --category-size: var(--home-hero-size); }
   .home-theme-swatches { justify-content: center; }
+  .home-game-plan { margin-inline: auto; }
   .home-jay-banner { margin: 12px auto 0; }
   .home-navigation[data-category="Settings"] .home-phrase-wheel-zone { width: 100%; bottom: calc(210px + env(safe-area-inset-bottom)); }
   .home-settings-tabs { --subtab-reveal: inset(0 50% 0 50%); top: auto; bottom: calc(126px + env(safe-area-inset-bottom)); left: 0; right: 0; height: 74px; flex-direction: row; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; }

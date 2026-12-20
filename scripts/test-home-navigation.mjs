@@ -79,7 +79,7 @@ try {
     await category(page, 'Navigate')
     await page.waitForTimeout(480)
     const links = await page.locator('.home-phrase-wall:not(.home-ripple-out) a').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))
-    for (const href of ['/about','/chat','/changelog','/realchangelog','/quickl','/news','/dylan','/phil-tightness','/musicpl','/add']) assert.ok(links.includes(href), href)
+    for (const href of ['/about','/bovrilocracy','/chat','/changelog','/realchangelog','/quickl','/news','/dylan','/phil-tightness','/musicpl','/add']) assert.ok(links.includes(href), href)
     assert.equal(links.includes('/jay'), viewport.width <= 900)
     assert.equal(links.includes('/games'), viewport.width <= 900)
     if (viewport.width <= 900) assert.ok(await page.locator('.home-jay-banner').count() > 0)

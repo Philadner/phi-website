@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
-import { useNavigate } from "react-router-dom";
+import { useMatch, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faMagnifyingGlass, faHouse } from "@fortawesome/free-solid-svg-icons";
 
@@ -35,6 +35,7 @@ import './App.css';
 import { HOME_RESET_EVENT, tick } from './lib/homeNavigation';
 
 const Chatroom = lazy(() => import('./pages/Chatroom'));
+const GamePlan = lazy(() => import('./pages/GamePlan'))
 const ThemeLab = lazy(() => import('./previews/ThemeLab'));
 
 function ModernLoader() {
@@ -296,9 +297,11 @@ useEffect(() => {
 }
 
 export default function App() {
+  const gamePlan = useMatch('/bovrilocracy')
+  const legacyGamePlan = useMatch('/game-plan')
   return (
     <ChatPresenceProvider><MusicPlayerProvider>
-      <AppShell />
+      {gamePlan || legacyGamePlan ? <Suspense fallback={<ModernLoader />}><GamePlan /></Suspense> : <AppShell />}
     </MusicPlayerProvider></ChatPresenceProvider>
   );
 }

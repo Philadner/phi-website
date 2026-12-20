@@ -23,11 +23,11 @@ export const SOCIALS: WheelItem[] = [
 ]
 export const PROJECTS: WheelItem[] = [{ id: 'history', label: 'History', href: 'https://history.phi.me.uk', external: true }]
 
-// Shared destination list replaces the mobile sidebar. Game routes remain available
-// directly, but games are offered in this wheel only on mobile.
+// The legacy games marked with game: true only appear on the mobile wheel.
 export const NAVIGATION: WheelItem[] = [
   { id: 'home', label: 'Home', category: 'phi' },
   { id: 'about', label: 'About', href: '/about' },
+  { id: 'game-plan', label: 'Bovrilocracy', href: '/bovrilocracy' },
   { id: 'chat', label: 'Chatroom', href: '/chat' },
   { id: 'changelog', label: 'Changelog', href: '/changelog' },
   { id: 'realchangelog', label: 'Real Changelog', href: '/realchangelog' },

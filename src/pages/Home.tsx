@@ -401,6 +401,18 @@ export default function Home() {
         const delta = state.axis === 'x' ? event.clientX - state.x : event.clientY - state.y
         if (!cancel && Math.abs(delta) >= 40) moveAcross(delta < 0 ? 1 : -1, state.surface)
       }
+    } else if (
+      !cancel && state.surface === 'items' && category === 'Navigate' &&
+      event.pointerType === 'touch' && event.isPrimary && event.currentTarget === event.target &&
+      event.timeStamp - state.time < 500
+    ) {
+      // A tap on empty space after wheel scrolling can end without a click.
+      // Keep native link gestures on the label itself.
+      const item = items[Math.round(motion.positionRef.current)]
+      if (item?.href && !item.external) {
+        activate(item)
+        suppressClick.current = performance.now() + 320
+      }
     }
     gesture.current = null
     setCategoryDrag(0)
@@ -422,6 +434,18 @@ export default function Home() {
         <span className="home-setting-strike" aria-hidden="true">{item.label}</span>
       </span>}
         {item.themeId && <span className="home-theme-swatches" aria-hidden="true">{Object.entries(themes.find(theme => theme.id === item.themeId) ?? {}).filter(([key]) => ['background', 'primary', 'secondary', 'highlight'].includes(key)).map(([key, colour]) => <i key={key} style={{ backgroundColor: String(colour) }} />)}</span>}
+        {item.id === 'game-plan' && (
+          <span className="home-game-plan" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+              <path d="M11 9h18v5l5 4v16l-4 4H10l-4-4V18l5-4z" fill="#57271f" stroke="#ffe5ac" strokeWidth="1.5" />
+              <rect x="9" y="6" width="22" height="6" rx="2" fill="#ffc342" />
+              <path d="M6 19h28v14H6z" fill="#d92231" stroke="#ffc342" strokeWidth="1.5" />
+              <path d="M17 22h4a2 2 0 0 1 0 4h-4zm0 4h5a2 2 0 0 1 0 4h-5z" stroke="#fff7d8" strokeWidth="1.8" />
+              <path d="m14 1 3 3 3-4 3 4 3-3-1 4H15z" fill="#ffdb66" />
+            </svg>
+            Singleplayer · Co-op
+          </span>
+        )}
         {item.id === 'jay' && <span className="gameshow-banner home-jay-banner" aria-hidden="true"><span className="gameshow-text">Jay Game</span><span className="gameshow-divider">Play in browser</span></span>}
       </span>
   }
