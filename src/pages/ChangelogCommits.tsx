@@ -23,14 +23,14 @@ const ChangelogCommits: React.FC = () => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as Commit[];
         setCommits(data);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not load commits.");
+      } catch (e: any) {
+        setError(e.message);
       }
     })();
   }, []);
 
   return (
-    <main id="main-site" className="labs-page logbook commits">
+    <main id="main-site">
       <h1 className="CenterTitle">The Changelogz</h1>
       <p className="BodyTextCentre">Live from the <strong>labs</strong> branch commits</p>
       <div className="SpaceDiv" />

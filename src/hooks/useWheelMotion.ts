@@ -11,8 +11,6 @@ export function useWheelMotion({ resetKey, min = -Infinity, max = Infinity, init
   // Applying a theme changes its next-entry index, never the live selection.
   const initialRef = useRef(initial)
   initialRef.current = initial
-  const autoplay = useRef(auto)
-  autoplay.current = auto
   const target = useRef<number | null>(null)
   const velocity = useRef(0)
   const selected = useRef(Math.round(initial))
@@ -82,7 +80,7 @@ export function useWheelMotion({ resetKey, min = -Infinity, max = Infinity, init
       if (stopped) return
       const seconds = Math.min(.032, Math.max(.001, (now - previous) / 1000))
       previous = now
-      if (autoplay.current && !dragging.current && target.current === null && now - lastInput.current >= 2500) {
+      if (auto && !dragging.current && target.current === null && now - lastInput.current >= 2500) {
         manual.current = false
         const next = Math.round(positionRef.current) - 1
         if (reduced) move(next, false)
@@ -111,7 +109,7 @@ export function useWheelMotion({ resetKey, min = -Infinity, max = Infinity, init
     }
     frame = requestAnimationFrame(animate)
     return () => { stopped = true; cancelAnimationFrame(frame) }
-  }, [resetKey, min, max, reduced, move])
+  }, [resetKey, min, max, auto, reduced, move])
 
   return { position, positionRef, step, begin, drag, end, settle }
 }
