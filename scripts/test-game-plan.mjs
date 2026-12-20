@@ -938,6 +938,34 @@ console.log('Mandates, splash damage, split travel and all 400 town routes passe
 
 assert.deepEqual(bridgeAhead([16.75, 16, 18, 20, 22, 24].map((x) => ({ x, z: 0 }))), { x: 24, z: 0 })
 
+// Tap requests carry a district and house, even from a co-op guest. Recheck
+// the position, stock and damage on the host when the action arrives.
+{
+  const g = start(2, 'report', true)
+  const guest = g.players[1]
+  const front = g.other
+  const sector = front.sector
+  const h = sectors[sector].homes[0]
+  front.walls[0] = 2
+  g.kits = 2
+  const tap = { type: 'repair', sector, house: 0 }
+  act(g, guest.id, tap)
+  assert.equal(g.kits, 2)
+  guest.x = sectors[sector].x - sectors[g.sector].x + h.x + 2
+  guest.z = sectors[sector].z - sectors[g.sector].z + h.z
+  act(g, guest.id, { ...tap, sector: g.sector })
+  act(g, guest.id, { ...tap, house: -1 })
+  assert.equal(g.kits, 2)
+  act(g, guest.id, tap)
+  act(g, guest.id, tap)
+  assert.equal(front.walls[0], 4)
+  assert.equal(g.kits, 1)
+  g.kits = 0
+  front.walls[0] = 1
+  act(g, guest.id, tap)
+  assert.equal(front.walls[0], 1)
+}
+
 // Keep pickups and errands at the cleared district until the next spawn.
 {
   const g = start(1, 'report', true)

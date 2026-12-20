@@ -21,6 +21,8 @@ import {
   faBasketball,
   faBookOpen,
   faCrown,
+  faExpand,
+  faCompress,
   faPause,
   faUser,
   faUsers,
@@ -40,7 +42,7 @@ import {
   colours,
   person,
   eventFor,
-  repairTarget,
+  repairOptions,
   type Action,
   type Bonus,
   type Game,
@@ -55,7 +57,59 @@ import '../stylesheets/GamePlan.css'
 type View = ReturnType<typeof village>
 const codeFromLink = () => new URLSearchParams(location.search).get('room')?.toUpperCase().slice(0, 6) || ''
 
+function useGameFullscreen() {
+  const root = useRef<HTMLElement>(null)
+  const attempted = useRef(false)
+  const [full, setFull] = useState(false)
+  const supported = document.fullscreenEnabled && !!document.documentElement.requestFullscreen
+
+  useEffect(() => {
+    const landscape = matchMedia('(orientation: landscape)')
+    function rotate() {
+      // Wait for a user gesture after rotation. Exiting manually stays respected.
+      if (!landscape.matches) attempted.current = false
+    }
+    const changed = () => setFull(document.fullscreenElement === root.current)
+    landscape.addEventListener('change', rotate)
+    document.addEventListener('fullscreenchange', changed)
+    return () => {
+      landscape.removeEventListener('change', rotate)
+      document.removeEventListener('fullscreenchange', changed)
+    }
+  }, [])
+
+  function enter() {
+    attempted.current = true
+    void root.current?.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+      // An embedded browser may decline. The regular controls remain available.
+    })
+  }
+
+  function onAction(e: React.MouseEvent) {
+    if (!supported || attempted.current || document.fullscreenElement) return
+    if (!matchMedia('(orientation: landscape) and (pointer: coarse)').matches) return
+    if ((e.target as Element).closest('a, input, .gp-fullscreen')) return
+    enter()
+  }
+
+  const button = supported && (
+    <button
+      className="gp-fullscreen"
+      aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
+      onClick={() => {
+        attempted.current = true
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+        else enter()
+      }}
+    >
+      <Icon icon={full ? faCompress : faExpand} />
+    </button>
+  )
+  return { root, onAction, button }
+}
+
 export default function GamePlan() {
+  const fullscreen = useGameFullscreen()
   const [panel, setPanel] = useState<'menu' | 'multi' | 'help' | 'arcade'>(codeFromLink() ? 'multi' : 'menu')
   const [bonus, setBonus] = useState<Bonus>('none')
   const [name, setName] = useState('')
@@ -251,6 +305,8 @@ export default function GamePlan() {
   const home = !session && panel === 'menu'
   return (
     <main
+      ref={fullscreen.root}
+      onClick={fullscreen.onAction}
       className={'gp' + (playing ? ' gp-night' : '')}
       onClickCapture={(e) => {
         if ((e.target as HTMLElement).closest('button')) audio.start()
@@ -282,6 +338,7 @@ export default function GamePlan() {
               {session ? ' Leave' : ' Back'}
             </button>
           )}
+          {fullscreen.button}
           <button
             aria-label={muted ? 'Enable sound' : 'Mute'}
             onClick={() => {
@@ -346,7 +403,10 @@ export default function GamePlan() {
                   <button className="gold" onClick={togglePause}>
                     Resume
                   </button>
-                  <button onClick={stop}>Leave game</button>
+                  <div className="gp-row">
+                    {fullscreen.button}
+                    <button onClick={stop}>Leave game</button>
+                  </div>
                 </>
               ) : !session ? (
                 panel === 'arcade' ? (
@@ -452,7 +512,8 @@ function Help() {
         <br />
         <b>Throw</b> E / X near a zombie to hurl it at another
         <br />
-        <b>Repair</b> R / Y / Fix near a damaged house, even on the road. One kit rebuilds the whole house.
+        <b>Repair</b> Tap a nearby damaged house or use R / Y / Fix, even on the road. One kit rebuilds the whole
+        house.
       </div>
       <p>
         Dash, throw and land a bomb within five seconds for three scrap. A close dash interrupts a bite. Dash
@@ -688,7 +749,7 @@ function Travel({
         <strong>
           {repairIndex >= 0
             ? g.kits
-              ? 'R / Y / Fix · Repair house ' + (repairIndex + 1)
+              ? 'Fix house ' + (repairIndex + 1)
               : 'Wall kit needed'
             : g.cheerTime > 0
               ? g.cheer
@@ -705,7 +766,9 @@ function Travel({
             <svg viewBox="-16 -16 32 32" style={{ transform: 'rotate(' + angle + 'rad)' }}>
               <path d="M-14 -10 L14 0 -14 10 -8 0Z" fill="currentColor" />
             </svg>
-            Hold F to follow
+            <span>
+              Hold<span className="gp-route-key"> F to follow</span>
+            </span>
           </button>
         ) : (
           <strong>In position · {g.remaining} incoming</strong>
@@ -770,6 +833,15 @@ function HUD({
   const [terminal, setTerminal] = useState(false)
   const [x, setX] = useState(0),
     [y, setY] = useState(0)
+  function steer(e: React.PointerEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const dx = e.clientX - rect.left - rect.width / 2
+    const dy = e.clientY - rect.top - rect.height / 2
+    const scale = Math.max(rect.width / 4, Math.hypot(dx, dy))
+    setX(dx / scale)
+    setY(dy / scale)
+    pad.move({ x: dx / scale, z: dy / scale })
+  }
   const actions = [
     ['Tab', 'Dash', p.dash],
     ['KeyE', 'Throw', p.toss],
@@ -786,7 +858,8 @@ function HUD({
   const twist = active(g)
   const t = g.incident
   const hijack = twist === 'prank' && !t.stage
-  const target = repairTarget(g, p)
+  const repairs = repairOptions(g, p)
+  const target = repairs.houses[0] ?? -1
   const event = eventFor(g.night)
   const alibi = eventFor(g.night + 1) === 1
 
@@ -813,7 +886,7 @@ function HUD({
     if (boss?.armour) return 'Armour ×' + boss.armour + ' · Throw a zombie!'
     if (boss) return 'Grape Man · ' + boss.hp + ' HP'
     if (g.night === 1 && g.fightSeconds < 5) return name + ' · Hold Space, A or Bomb to auto-aim'
-    if (target >= 0 && g.kits) return 'Fix this house · R / Y / Fix'
+    if (target >= 0 && g.kits) return 'Repair nearby · Tap house or use Fix'
     if (event === 2 && !g.crash && !g.leaf && !g.policies.includes('ark'))
       return 'Find the olive leaf before the flood'
     if (event === 1 && !g.crash && !g.cleared)
@@ -834,6 +907,22 @@ function HUD({
   }
   return (
     <div className="gp-hud">
+      {!expanded &&
+        g.kits > 0 &&
+        repairs.houses.map((house) => {
+          const sector = repairs.sector
+          const home = sectors[sector].homes[house]
+          const shift = offsetFromFront(g, sector)
+          return (
+            <button
+              key={sector + '-' + house}
+              className="gp-house-tap"
+              aria-label={'Repair house ' + (house + 1)}
+              ref={scene?.anchor({ x: home.x + shift.x, z: home.z + shift.z }, 2.1)}
+              onClick={() => send({ type: 'repair', sector, house })}
+            />
+          )
+        })}
       {p.dunk > 0 && (
         <div
           className={'gp-goat' + (p.dunk <= 3 ? ' expiring' : '')}
@@ -1088,16 +1177,12 @@ function HUD({
         <>
           <div
             className="gp-stick"
-            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              steer(e)
+            }}
             onPointerMove={(e) => {
-              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-              const rect = e.currentTarget.getBoundingClientRect()
-              const a = e.clientX - rect.left - rect.width / 2,
-                b = e.clientY - rect.top - rect.height / 2
-              const scale = Math.max(26, Math.hypot(a, b))
-              setX(a / scale)
-              setY(b / scale)
-              pad.move({ x: a / scale, z: b / scale })
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) steer(e)
             }}
             onLostPointerCapture={() => {
               setX(0)
@@ -1105,7 +1190,7 @@ function HUD({
               pad.move({ x: 0, z: 0 })
             }}
           >
-            <span style={{ transform: 'translate(' + x * 26 + 'px,' + y * 26 + 'px)' }} />
+            <span style={{ transform: 'translate(' + x * 50 + '%,' + y * 50 + '%)' }} />
           </div>
           <div className="gp-actions">
             {actions

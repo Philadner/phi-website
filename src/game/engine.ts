@@ -222,6 +222,7 @@ const newInk = () => {
 export const cutawaySeconds = 3.6
 export type Action =
   | { type: 'skipScene' }
+  | { type: 'repair'; sector: number; house: number }
   | { type: 'outreach' | 'rebuild'; value: number }
   | { type: 'start' | 'replay' | 'trade' | 'order' | 'spin' | 'ready' | 'challenge' | 'dismiss' | 'war' }
   | { type: 'pin' | 'device' | 'minister' | 'pledge'; value: number }
@@ -497,18 +498,22 @@ export const serviceTime = (g: Game) =>
       Number(g.school) -
       Number((g.phase === 'workshop' ? ministry(g) : g.office) === 0),
   )
-export function repairTarget(g: Game, p: Point) {
+// Both the HUD and the host use this range. A delayed tap must never spend
+// a kit on a different house when the player crosses a bridge.
+export function repairOptions(g: Game, p: Point) {
   const pos = absolute(g, p)
-  const index = districtAt(pos.x, pos.z)
-  const district = sectors[index]
-  if (!district) return -1
-  const local = { x: pos.x - district.x, z: pos.z - district.z }
-  const walls = wallsAt(g, index)
-  const h = nearest(
-    local,
-    district.homes.filter((_, i) => walls[i] < 4),
-  )
-  return h && distance(h, local) <= 3.15 ? district.homes.indexOf(h) : -1
+  const sector = districtAt(pos.x, pos.z)
+  const district = sectors[sector]
+  const houses: number[] = []
+  if (district) {
+    const local = { x: pos.x - district.x, z: pos.z - district.z }
+    const walls = wallsAt(g, sector)
+    district.homes.forEach((h, i) => {
+      if (walls[i] < 4 && distance(h, local) <= 3.15) houses.push(i)
+    })
+    houses.sort((a, b) => distance(district.homes[a], local) - distance(district.homes[b], local))
+  }
+  return { sector, houses }
 }
 const weakest = (g: Game) => g.walls.indexOf(Math.min(...g.walls))
 const dunkTime = (g: Game) => (g.policies.includes('glaze') ? 18 : 12) + (g.champion ? 6 : 0)
@@ -934,6 +939,11 @@ export function act(g: Game, id: string, a: Action) {
       }
       break
     case 'night':
+      if (a.type === 'repair') {
+        const { sector, houses } = repairOptions(g, p)
+        if (sector === a.sector && houses.includes(a.house)) repairHouse(g, p, sector, a.house)
+        break
+      }
       if (a.type === 'event') {
         const stop = clearedDistrict(g, p)
         if (stop) visit(g, stop, p, () => eventAction(g, p, a.value, sectors[stop.sector].homes))
@@ -979,12 +989,16 @@ function restore(g: Game, i: number, area = g.sector) {
   }
 }
 
-function manualRepair(g: Game, p: Player, area: number, pressed: boolean) {
+function manualRepair(g: Game, p: Player, pressed: boolean) {
   const attempt = pressed && !p.repairing
   p.repairing = pressed
-  if (!attempt || !g.kits) return
-  const target = repairTarget(g, p)
-  if (target < 0) return
+  if (!attempt) return
+  const { sector, houses } = repairOptions(g, p)
+  if (houses.length) repairHouse(g, p, sector, houses[0])
+}
+
+function repairHouse(g: Game, p: Player, area: number, target: number) {
+  if (!g.kits) return
   restore(g, target, area)
   if (g.refund) g.refund = false
   else g.kits--
@@ -1226,7 +1240,7 @@ function move(g: Game, p: Player, input: Input, dt: number) {
         cheer(g, 'Bovril served · 3 wider blasts')
       } else cheer(g, p.name + ' · +' + lootNames[item.kind])
     }
-    manualRepair(g, p, area, input.repair)
+    manualRepair(g, p, input.repair)
     return
   }
   homes.forEach((h, i) => {
@@ -1249,7 +1263,7 @@ function move(g: Game, p: Player, input: Input, dt: number) {
     g.answered = true
     g.kits++
   }
-  manualRepair(g, p, area, input.repair)
+  manualRepair(g, p, input.repair)
   if (g.travel) return
   const launch = (kind: Shot['kind'], to: Point) => {
     const hot = kind === 'bomb' && p.bovrilShots > 0

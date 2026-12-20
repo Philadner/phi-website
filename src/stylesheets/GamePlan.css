@@ -1,8 +1,10 @@
 .gp {
+  color-scheme: only light;
   --ink: #22203e;
   --sky: #2bb9c9;
   position: fixed;
   inset: 0;
+  height: 100dvh;
   overflow: hidden;
   isolation: isolate;
   background: radial-gradient(ellipse at 70% 15%, #8ae8ce 0%, #41caca 45%, #1ca5c6 85%, #1a91be);
@@ -94,6 +96,11 @@
   box-shadow: 0 3px #15284747;
   pointer-events: auto;
 }
+.gp-corners .gp-fullscreen {
+  margin-left: auto;
+  margin-right: 9px;
+}
+.gp-corners > .gp-fullscreen,
 .gp-corners > button:last-child {
   width: 46px;
   height: 46px;
@@ -540,7 +547,7 @@
 .gp-stick {
   z-index: 2;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .gp-hud .gp-map {
     top: 108px;
     right: 6px;
@@ -549,9 +556,9 @@
 }
 @media (max-height: 560px) and (orientation: landscape) {
   .gp-hud .gp-map {
-    top: 54px;
+    top: 66px;
     right: 6px;
-    width: 84px;
+    width: clamp(66px, 24vh, 84px);
   }
 }
 .gp-hud button,
@@ -569,6 +576,9 @@
 }
 .gp-status button {
   padding: 9px;
+}
+.gp-hud .gp-house-tap {
+  display: none;
 }
 .gp-actions {
   bottom: 22px;
@@ -596,17 +606,19 @@
 }
 .gp-stick {
   display: none;
-  width: 94px;
-  height: 94px;
+  width: var(--stick-size);
+  aspect-ratio: 1;
+  box-sizing: border-box;
   background: #151434a1;
   border: 2px solid #fff8;
   border-radius: 50%;
-  left: 20px;
-  bottom: 20px;
+  left: var(--pad-left);
+  bottom: var(--pad-bottom);
 }
 .gp-stick span {
-  width: 44px;
-  height: 44px;
+  width: 50%;
+  height: 50%;
+  pointer-events: none;
   background: #fff9;
   border-radius: 50%;
 }
@@ -639,19 +651,48 @@
     display: flex;
   }
   .gp-actions {
-    gap: 6px;
-    bottom: 24px;
-    right: 10px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, var(--action-height));
+    grid-auto-columns: var(--action-width);
+    gap: 9px;
+    bottom: var(--pad-bottom);
+    right: var(--pad-right);
   }
   .gp-actions kbd {
     display: none;
   }
   .gp-actions button {
-    font-size: 16px;
-    padding: 15px 9px;
+    height: 100%;
+    padding: 4px;
+    font-size: clamp(17px, 4.8vmin, 21px);
+    white-space: normal;
   }
   .gp-hud {
+    --pad-left: max(12px, env(safe-area-inset-left));
+    --pad-right: max(12px, env(safe-area-inset-right));
+    --pad-bottom: calc(clamp(36px, 8vh, 80px) + env(safe-area-inset-bottom));
+    --stick-size: clamp(106px, 31vmin, 154px);
+    --action-width: clamp(70px, 20vmin, 92px);
+    --action-height: clamp(57px, 16vmin, 76px);
     font-size: 14px;
+  }
+  .gp-hud button.gp-house-tap:enabled {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max(52px, min(16vw, 17vh));
+    height: max(74px, min(24vw, 26vh));
+    transform: translate(-50%, -50%);
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .gp-status button {
+    min-width: 44px;
+    min-height: 44px;
   }
   .gp-terminal {
     left: 10px;
@@ -735,15 +776,6 @@
   .gp-news {
     font-size: 13px;
     top: 66px;
-  }
-  .gp-actions button {
-    padding: 14px 7px;
-    font-size: 15px;
-  }
-  .gp-stick {
-    left: 9px;
-    width: 78px;
-    height: 78px;
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
@@ -881,8 +913,8 @@
 }
 @media (max-width: 760px), (pointer: coarse) {
   .gp-incident {
-    bottom: 116px;
-    left: 9px;
+    bottom: calc(var(--pad-bottom) + 2 * var(--action-height) + 20px);
+    left: var(--pad-left);
     max-width: min(68vw, 248px);
     font-size: 13px;
     padding: 9px 11px;
@@ -891,14 +923,13 @@
     font-size: 17px;
   }
   .gp-choices button {
+    min-height: 44px;
     font-size: 14px;
     padding: 7px 5px;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .gp-incident {
-    bottom: 115px;
-    left: 6px;
     max-width: 210px;
     font-size: 12px;
   }
@@ -1118,13 +1149,6 @@
     font-size: 17px;
   }
 }
-@media (max-width: 460px) {
-  .gp-status {
-    font-size: 11px;
-    padding-left: 7px;
-    gap: 5px;
-  }
-}
 
 .gp-location small {
   display: block;
@@ -1236,9 +1260,6 @@
   justify-content: flex-end;
 }
 @media (max-width: 365px) {
-  .gp-hud .gp-route-note {
-    bottom: 88px;
-  }
   .gp-town .gp-decisions button {
     font-size: 15px;
     padding-inline: 3px;
@@ -1246,10 +1267,32 @@
   .gp-town .gp-caption strong {
     font-size: 16px;
   }
+}
+@media (max-width: 620px) {
   .gp-status {
-    gap: 4px;
-    padding-inline: 4px;
-    font-size: 9.5px;
+    display: grid;
+    grid-template-columns: auto 44px;
+    gap: 0 10px;
+    top: 7px;
+    padding: 5px 6px 5px 12px;
+    font-size: clamp(10px, 3.25vw, 13px);
+  }
+  .gp-status button {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+@media (max-height: 560px) and (max-width: 900px) and (orientation: landscape) {
+  .gp-status,
+  .gp-news {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  .gp-news {
+    top: 64px;
+    max-width: calc(100% - 218px);
+    padding: 5px 8px;
+    font-size: 12px;
   }
 }
 
@@ -1349,23 +1392,32 @@
 .gp-travel-map .gp-caption button {
   pointer-events: auto;
 }
-@media (max-width: 620px) {
-  .gp-hud .gp-route-note button {
-    font-size: 13px;
-    padding: 6px 8px;
-  }
+@media (pointer: coarse), (max-width: 760px) {
   .gp-route-note {
-    bottom: 15px;
+    bottom: var(--pad-bottom);
+    left: calc(var(--pad-left) + var(--stick-size) + 8px);
+    right: calc(var(--pad-right) + var(--action-width) + 8px);
+    transform: none;
+    width: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gp-hud .gp-route-note button {
+    min-height: var(--action-height);
+    padding: 5px 10px;
+    font-size: 18px;
+  }
+  .gp-route-key {
+    display: none;
   }
   .gp-route-note strong {
-    max-width: 148px;
-    text-align: center;
-    font-size: 11px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-inline: 6px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
   }
-  .gp-route-note svg {
-    width: 19px;
-    height: 19px;
-  }
+}
+@media (max-width: 620px) {
   .gp-hud .gp-travel-map .gp-location {
     font-size: 16px;
     max-width: 100%;
@@ -1429,7 +1481,7 @@
 }
 @media (max-height: 560px) and (orientation: landscape) {
   .gp-goat {
-    top: 54px;
+    top: 66px;
     left: 6px;
   }
 }
