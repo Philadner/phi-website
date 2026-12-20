@@ -316,6 +316,10 @@ for (const n of [1, 2, 3, 4]) {
   const first = waveSize(1, n)
   assert.equal(g.goal, 3)
   assert.equal(g.wave, first)
+  // Measure an undefended horde. Auto-follow can otherwise collect GOAT or
+  // Big Bang on the way out and clear the next attack without any input.
+  g.pickups = []
+  if (g.other) g.other.pickups = []
   const inputs = new Map(g.players.map((p) => [p.id, { ...idle(), follow: true }]))
   while (g.phase === 'night') {
     assert.ok(g.travel >= 5)
@@ -871,6 +875,8 @@ for (const n of [10, 14, 15, 19, 20]) {
   finish(g)
   const startAt = absolute(g, g.players[0])
   next(g, true)
+  // This case needs the first attack to keep running while the second waits.
+  for (const stop of g.stops) stop.pickups = []
   const now = absolute(g, g.players[0])
   assert.ok(Math.hypot(now.x - startAt.x, now.z - startAt.z) < 1e-6)
   const grace = g.travel
@@ -983,6 +989,7 @@ assert.deepEqual(bridgeAhead([16.75, 16, 18, 20, 22, 24].map((x) => ({ x, z: 0 }
 {
   const g = start(1, 'report', true)
   advance(g, 0.025)
+  g.introduced = true
   Object.assign(g.incident, { key: 'print', delay: 0, code: [0, 1, 2] })
   g.enemies = []
   advance(g, 0.025)
