@@ -5,6 +5,7 @@ import ts from 'typescript'
 function compile(file, dependency = '') {
   const source = readFileSync(new URL('../src/game/' + file + '.ts', import.meta.url), 'utf8')
     .replace("'./incidents'", "'" + dependency + "'")
+    .replace("'./engine'", "'" + dependency + "'")
     .replace("'./town'", () => "'" + townUrl + "'")
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
@@ -31,9 +32,12 @@ const {
   wallsAt,
 } = await import(townUrl)
 const eventsUrl = compile('incidents')
+const engineUrl = compile('engine', eventsUrl)
+const { controls } = await import(compile('controls', engineUrl))
 const { incidentKeys, eventButtons, drawIncident } = await import(eventsUrl)
 const {
   perspective,
+  hudFrame,
   lawAllowance,
   offensive,
   bills,
@@ -48,7 +52,7 @@ const {
   serviceTime,
   inks,
   flight,
-} = await import(compile('engine', eventsUrl))
+} = await import(engineUrl)
 const advance = (g, seconds, inputs = new Map()) => {
   for (let i = 0; i < seconds * 40; i++) tick(g, inputs, 0.025)
 }
@@ -937,6 +941,63 @@ for (const n of [10, 14, 15, 19, 20]) {
 console.log('Mandates, splash damage, split travel and all 400 town routes passed.')
 
 assert.deepEqual(bridgeAhead([16.75, 16, 18, 20, 22, 24].map((x) => ({ x, z: 0 }))), { x: 24, z: 0 })
+
+// Re-rendering the previous HUD frame while holding the stick across a
+// horde clear used to combine sector 0 with positions relative to sector 19.
+{
+  const g = start()
+  g.goal = 2
+  for (const district of g.city.slice(1, -1)) district.walls.fill(0)
+  g.enemies.length = 1
+  const enemy = g.enemies[0]
+  enemy.hp = 1
+  enemy.armour = 0
+  g.shots.push({ kind: 'bomb', owner: '0', from: { x: 0, z: 0 }, x: enemy.x, z: enemy.z, time: 0.01 })
+  const old = hudFrame(g)
+  const before = absolute(old, old.players[0])
+  tick(g, held({ x: 1 }), 0.025)
+  const current = hudFrame(g)
+  assert.equal(current.sector, sectors.length - 1)
+  assert.equal(current.players[0].kills, 1)
+  assert.ok(current.players[0].moving && current.travel > 0)
+  assert.deepEqual(absolute(old, old.players[0]), before)
+  const after = absolute(current, current.players[0])
+  assert.ok(after.x > before.x && after.x - before.x < 1)
+  assert.equal(after.z, before.z)
+  assert.ok(route(current, current.players[0]).length > 0)
+  const invalid = route(old, current.players[0])
+  assert.equal(invalid.path.length, 1)
+  assert.deepEqual([invalid.dx, invalid.dz], [0, 0])
+  assert.deepEqual(bridgeAhead(invalid.path), invalid.path[0])
+}
+
+// Travel removes the held Bomb button before the finger comes up.
+// The stick should keep working and the next wave shouldn't auto-fire.
+{
+  const pad = controls(() => undefined)
+  const button = {
+    isConnected: true,
+    setPointerCapture(id) {
+      this.pointer = id
+    },
+    hasPointerCapture(id) {
+      return this.pointer === id
+    },
+  }
+  pad.move({ x: 1, z: 0 })
+  pad.hold('Space', button, 2)
+  assert.ok(pad.read().bomb)
+  assert.ok(pad.read().bomb)
+  button.isConnected = false
+  const next = pad.read()
+  assert.ok(next.x > 0 && !next.bomb)
+  button.isConnected = true
+  assert.equal(pad.read().bomb, false)
+  pad.hold('Route', button, 3)
+  assert.ok(pad.read().follow)
+  button.pointer = undefined
+  assert.equal(pad.read().follow, false)
+}
 
 // Tap requests carry a district and house, even from a co-op guest. Recheck
 // the position, stock and damage on the host when the action arrives.

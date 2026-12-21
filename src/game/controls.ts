@@ -3,6 +3,12 @@ import { idle, type Input, type Point } from './engine'
 export function controls(project: (x: number, y: number) => Point | undefined) {
   const keys = new Set<string>()
   const taps = new Set<string>()
+  const buttons = new Map<string, { node: HTMLButtonElement; pointer: number }>()
+  function hold(code: string, node: HTMLButtonElement, pointer: number) {
+    node.setPointerCapture(pointer)
+    buttons.set(code, { node, pointer })
+    taps.add(code)
+  }
   let stick: Point = { x: 0, z: 0 }
   let cursor: { x: number; y: number } | undefined
   function press(code: string) {
@@ -11,13 +17,19 @@ export function controls(project: (x: number, y: number) => Point | undefined) {
   }
   function clear() {
     keys.clear()
+    buttons.clear()
     taps.clear()
     stick = { x: 0, z: 0 }
     cursor = undefined
   }
   function read(): Input {
     const pad = navigator.getGamepads?.()[0]
-    const has = (code: string) => keys.has(code) || taps.has(code)
+    // Combat buttons unmount during travel, so their pointer release may
+    // never reach React. Only repeat while the button still owns the touch.
+    for (const [code, { node, pointer }] of buttons) {
+      if (!node.isConnected || !node.hasPointerCapture(pointer)) buttons.delete(code)
+    }
+    const has = (code: string) => keys.has(code) || buttons.has(code) || taps.has(code)
     const axis = (i: number) => (Math.abs(pad?.axes[i] ?? 0) > 0.18 ? pad!.axes[i] : 0)
     const x =
       Number(has('KeyD') || has('ArrowRight')) - Number(has('KeyA') || has('ArrowLeft')) + axis(0) + stick.x
@@ -41,6 +53,7 @@ export function controls(project: (x: number, y: number) => Point | undefined) {
     clear,
     following: () => keys.has('KeyF'),
     press,
+    hold,
     release: (code: string) => keys.delete(code),
     read,
     move: (v: Point) => {

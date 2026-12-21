@@ -43,6 +43,7 @@ import {
   person,
   eventFor,
   repairOptions,
+  hudFrame,
   type Action,
   type Bonus,
   type Game,
@@ -169,6 +170,7 @@ export default function GamePlan() {
     let last = 0,
       phase = '',
       onRoad = false,
+      sector = -1,
       beat = -1,
       kills = 0,
       shots = 0
@@ -181,8 +183,10 @@ export default function GamePlan() {
         const now = performance.now()
         const count = g.players.reduce((n, v) => n + v.kills, 0)
         const nowMoving = travelling(g, me.id)
-        if (nowMoving !== onRoad) overview.current = false
+        const switched = nowMoving !== onRoad || sector !== g.sector
+        if (switched) overview.current = false
         onRoad = nowMoving
+        sector = g.sector
         const key = g.cutaway ? 'surprise' : g.phase
         if (phase !== key) {
           venue.current = 'town'
@@ -200,7 +204,7 @@ export default function GamePlan() {
         else if (g.shots.length > shots) audio.play(315, 0.09, 530)
         kills = count
         shots = g.shots.length
-        if (now - last > 65 || phase !== key) {
+        if (switched || now - last > 65 || phase !== key) {
           const { story, start } = movie.current
           const elapsed = (now - start) / 1000
           if (story) {
@@ -210,7 +214,7 @@ export default function GamePlan() {
             beat = shot.index
           }
           setFilm(story ? { story, elapsed } : undefined)
-          setState({ ...g })
+          setState(hudFrame(g))
           last = now
           phase = key
         }
@@ -592,6 +596,7 @@ function Travel({
   const dx = bridge.x - here.x,
     dz = bridge.z - here.z
   const index = districtAt(here.x, here.z)
+  const districtName = places[index]?.name
   const target = sectors[g.sector]
   const angle = Math.atan2((dx + dz) * 0.7, dx - dz)
   const supply = g.loot.find((v) => v.sector === selected)
@@ -639,7 +644,7 @@ function Travel({
         <div className="gp-caption">
           <strong>
             {selected < 0
-              ? 'You’re in ' + places[index].name + ' · Clock running'
+              ? (districtName ? 'You’re in ' + districtName : 'Between districts') + ' · Clock running'
               : places[selected].name +
                 ' · ' +
                 (supply
@@ -753,16 +758,10 @@ function Travel({
               : 'Wall kit needed'
             : g.cheerTime > 0
               ? g.cheer
-              : places[index].name}
+              : (districtName ?? 'Between districts')}
         </strong>
         {!inSector(p) ? (
-          <button
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId)
-              pad.press('Route')
-            }}
-            onLostPointerCapture={() => pad.release('Route')}
-          >
+          <button onPointerDown={(e) => pad.hold('Route', e.currentTarget, e.pointerId)}>
             <svg viewBox="-16 -16 32 32" style={{ transform: 'rotate(' + angle + 'rad)' }}>
               <path d="M-14 -10 L14 0 -14 10 -8 0Z" fill="currentColor" />
             </svg>
@@ -831,16 +830,18 @@ function HUD({
   const boss = g.enemies.find((e) => e.boss)
   const [command, setCommand] = useState('')
   const [terminal, setTerminal] = useState(false)
-  const [x, setX] = useState(0),
-    [y, setY] = useState(0)
+  const thumb = useRef<HTMLSpanElement>(null)
+  function moveStick(x: number, z: number) {
+    // Thumb movement shouldn't re-render the map or rebuild every house label.
+    if (thumb.current) thumb.current.style.transform = `translate(${x * 50}%, ${z * 50}%)`
+    pad.move({ x, z })
+  }
   function steer(e: React.PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
     const dx = e.clientX - rect.left - rect.width / 2
     const dy = e.clientY - rect.top - rect.height / 2
     const scale = Math.max(rect.width / 4, Math.hypot(dx, dy))
-    setX(dx / scale)
-    setY(dy / scale)
-    pad.move({ x: dx / scale, z: dy / scale })
+    moveStick(dx / scale, dy / scale)
   }
   const actions = [
     ['Tab', 'Dash', p.dash],
@@ -850,6 +851,9 @@ function HUD({
   ] as const
 
   const trip = travelling(g, id)
+  useEffect(() => {
+    if (trip && expanded) pad.move({ x: 0, z: 0 })
+  }, [trip, expanded, pad])
   const stop = clearedDistrict(g, p)
   const supplies = stop ?? g
   const mission = stop ? { ...g, incident: stop.incident } : g
@@ -1184,13 +1188,9 @@ function HUD({
             onPointerMove={(e) => {
               if (e.currentTarget.hasPointerCapture(e.pointerId)) steer(e)
             }}
-            onLostPointerCapture={() => {
-              setX(0)
-              setY(0)
-              pad.move({ x: 0, z: 0 })
-            }}
+            onLostPointerCapture={() => moveStick(0, 0)}
           >
-            <span style={{ transform: 'translate(' + x * 50 + '%,' + y * 50 + '%)' }} />
+            <span ref={thumb} />
           </div>
           <div className="gp-actions">
             {actions
@@ -1200,11 +1200,7 @@ function HUD({
                   key={key}
                   disabled={key === 'KeyR' && (!g.kits || target < 0)}
                   className={key === 'KeyR' ? 'gp-fix' : cooldown ? 'cool' : ''}
-                  onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    pad.press(key)
-                  }}
-                  onLostPointerCapture={() => pad.release(key)}
+                  onPointerDown={(e) => pad.hold(key, e.currentTarget, e.pointerId)}
                 >
                   <kbd>{key.replace('Key', '')}</kbd>
                   {title}

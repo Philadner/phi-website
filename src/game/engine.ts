@@ -309,6 +309,13 @@ export function perspective(g: Game, id: string): Game {
   }
 }
 
+// The simulation rebases player coordinates in place when the front moves.
+// Keep the HUD's positions in the same coordinate system as its sector until
+// React commits the next frame, without copying the entire horde on each tick.
+export function hudFrame(g: Game): Game {
+  return { ...g, players: g.players.map((p) => ({ ...p })) }
+}
+
 export function game(players: Player[], difficulty: Difficulty = 'relaxed') {
   return {
     ...campaignExtras(),

@@ -271,8 +271,11 @@ function directions(goal: number) {
   return via
 }
 export function route(g: Game, p: Pos, goal = g.sector) {
-  const start = absolute(g, p),
-    target = sectors[goal],
+  const start = absolute(g, p)
+  // Off-map positions have no grid cell. Don't steer toward a wrapped row
+  // or dereference a missing waypoint while waiting for the next frame.
+  if (location(start.x, start.z) < 0) return { path: [start], length: 0, dx: 0, dz: 0 }
+  const target = sectors[goal],
     via = directions(goal)
   let current = cell(start.x, start.z)
   const root = cell(target.x, target.z)
