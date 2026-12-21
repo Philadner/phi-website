@@ -128,19 +128,19 @@ html[data-theme]:not([data-theme="phi"]):not([data-1998]) {
   color: var(--theme-muted);
 }
 
-html[data-theme]:not([data-theme="phi"]):not([data-1998]) a {
+html[data-theme]:not([data-theme="phi"]):not([data-1998]) a:where(:not(.gp *)) {
   color: var(--theme-muted);
 }
 
-html[data-theme]:not([data-theme="phi"]):not([data-1998]) a:hover {
+html[data-theme]:not([data-theme="phi"]):not([data-1998]) a:where(:not(.gp *)):hover {
   color: var(--theme-muted);
 }
 
-html[data-theme]:not([data-theme="phi"]):not([data-1998]) button {
+html[data-theme]:not([data-theme="phi"]):not([data-1998]) button:where(:not(.gp *)) {
   background-color: var(--background);
 }
 
-html[data-theme]:not([data-theme="phi"]):not([data-1998]) button:hover {
+html[data-theme]:not([data-theme="phi"]):not([data-1998]) button:where(:not(.gp *)):hover {
   border-color: var(--theme-muted);
 }
 
@@ -149,10 +149,10 @@ html[data-theme]:not([data-theme="phi"]):not([data-1998]) button:hover {
     color: var(--theme-muted);
     background-color: var(--background);
   }
-  html[data-theme]:not([data-theme="phi"]):not([data-1998]) a:hover {
+  html[data-theme]:not([data-theme="phi"]):not([data-1998]) a:where(:not(.gp *)):hover {
     color: var(--theme-muted);
   }
-  html[data-theme]:not([data-theme="phi"]):not([data-1998]) button {
+  html[data-theme]:not([data-theme="phi"]):not([data-1998]) button:where(:not(.gp *)) {
     background-color: var(--background);
   }
 }
